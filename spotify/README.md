@@ -1,6 +1,6 @@
 # Spotify · Tempo and danceability
 
-[Portfolio](../README.md) · [R script](analysis.R) · [Tempo summaries](tempo.csv)
+[Portfolio](../README.md) · [Original team notebook · Quarto draft](spotify-project.qmd) · [Portfolio R script](analysis.R) · [Tempo summaries](tempo.csv)
 
 **Does the pattern change if a track appears on several playlists?** The middle tempo group has the highest median danceability in both comparisons. The difference between weighting schemes is small relative to the spread within each group.
 
@@ -24,7 +24,11 @@ The filtered sample has **29,395 entries**. Keeping the first retained appearanc
 2. **Tempo and danceability.** Among playlist entries, the fitted slope per 10 BPM was +0.047 below 90 BPM, −0.007 in the middle group and −0.021 above 120 BPM. Each line was fitted separately. [Tempo summaries](tempo.csv)
 3. **Track duration.** Titles flagged by terms such as “remix” or “edit” had a median duration of 214.96 seconds, compared with 210.04 seconds for unflagged titles. Keywords can misclassify tracks. The analysis does not pair remixes with originals. [Duration summaries](duration.csv)
 
-## Reproduce
+## Original team notebook
+
+The [original Quarto source](spotify-project.qmd) preserves the team's text, R code and graphics from the April 2026 project. The notebook is a draft with review notes for questions 2 and 3 and an unfinished conclusion. Rendering it requires Quarto, a PDF engine, the R packages in the notebook and the original `Data Dictionary.xlsx` beside the notebook. That workbook is not included. The standalone script below runs without it.
+
+## Reproduce the portfolio analysis
 
 From the repository root using R 4.5 or a compatible installation with PNG support, run the following commands. No extra packages are required.
 

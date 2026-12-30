@@ -1,0 +1,212 @@
+---
+title: "Understanding Components of Music in `spotify_songs`"
+authors: Ava Racanelli, Ivey Wang, Mary Wang
+date: "April 28, 2026"
+format: pdf
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Loading Packages and Data
+
+First, we need to load the packages that will help with our analysis. Then, we will import the `spotify_songs` data set from our working directory that contains the variables we will be analyzing. This data set was obtained from Kaggle: <https://www.kaggle.com/datasets/joebeachcapital/30000-spotify-songs?resource=download>. Kaggle is an online platform widely used for data science and machine learning. It provides a large collection of publicly available data sets contributed by individuals and organizations.
+
+```{r}
+#loading packages
+pacman::p_load(tidyverse, knitr, skimr, readxl, kableExtra)
+
+#importing dataset directly
+spotify_songs <- readr::read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-01-21/spotify_songs.csv", show_col_types = FALSE)
+```
+
+# Data Exploration
+
+We will explore our data set to have an overview for further analysis.
+
+```{r}
+#print the first several observations
+head(spotify_songs)
+
+#make a summary about each variable
+summary(spotify_songs)
+
+#more specific summary with `skim` function
+skim(spotify_songs)
+
+#examine missing values in the dataset:
+colSums(is.na(spotify_songs))
+```
+
+There are 32,833 songs collected from Spotify's playlists. Each observation represents a song within a playlist. The dataset includes both song-level characteristics and playlist-level classifications.
+
+For example, there are a mix of numeric and categorical variables. The numeric variables mainly describe audio features of songs, including measures such as `danceability`, `energy`, `loudness`, `speechiness`, `acousticness`, `instrumentalness`, `liveness`, `valence`, and `tempo`. These variables are mostly continuous and, in many cases, scaled between 0 and 1 (both representing the extremes). Additionally, `track_popularity` (ranging from 0 to 100) provides a measure of how popular each song is on Spotify, and `duration_ms` records the length of each song in milliseconds.
+
+There are also several categorical and identifier variables in the dataset, including `track_id`, `track_name`, `track_artist`, `playlist_genre`, and `playlist_subgenre`. These variables describe the identity of each song and classify it into different musical categories. The variable `track_album_release_date` records the release date of the song’s album; however, it is stored in inconsistent formats (e.g., year only or full date), which requires further cleaning.
+
+In terms of variable types, most audio features are stored as numeric (double) variables, while genre-related variables are stored as character variables. We will convert any necessary variables to their appropriate type for analysis.
+
+## Data Dictionary
+
+Next, we want to create a data dictionary for the variables we will be analyzing in the data set.
+
+```{r}
+#read in the data dictionary from working directory
+data_dictionary <- read_excel("./Data Dictionary.xlsx")
+#suppress the NA values in the dictionary when printing
+options(knitr.kable.NA = '')
+#print the data dictionary with kable()
+data_dictionary %>%
+  kbl() %>%
+  kable_styling()
+```
+
+# Research Questions
+
+We have three research questions we want to examine:
+
+Question #1: The first research question we intend to answer is how `instrumentalness` has changed over time and how it relates to `track_popularity`. To address this question, we will examine the relationship between `instrumentalness` and `track_popularity` using a boxplot to identify whether more instrumental tracks tend to be more or less popular. In addition, to better visualize `instrumentalness`, we will create a new variable to separate `instrumentalness` into groups: vocal, mixed, or instrumental songs.
+
+Question #2: The second research question focuses on the relationship between `danceability` and `tempo` (BPM). Specifically, we aim to explore whether songs with higher tempo tend to be more danceable. To answer this question, we will create scatterplots of `tempo` versus `danceability` and include a trend line. `tempo` will be grouped into ranges (e.g., slow, medium, fast BPM) and facetted for comparison.
+
+Question #3: The third research question examines how `duration_ms` differs between original tracks and modified versions (such as remixes or edits). To answer this question, we will create a new categorical variable by identifying keywords (e.g., “remix,” “edit,” “version”) in the track name. We will also convert the duration from milliseconds into seconds for more clarity. Then we can compare the distribution of duration between original and modified songs using a boxplot to determine whether modified tracks tend to be shorter or longer.
+
+# Cleaning Methods
+
+To answer our research questions, we need to perform the following cleaning and transformation procedures:
+
+1.  Convert `track_album_release_date` to years, months, and days
+2.  Split `release_year` into decades
+3.  Categorize `instrumentalness` into ranges
+4.  Find and categorize plausible `tempo` values into ranges
+5.  Convert `duration_ms` from milliseconds to seconds and set parameters
+6.  Separate and categorize songs that have edits or remixes/mixes
+7.  Identify and handle missing values
+
+## Data Cleaning and Transformation
+
+For the first procedure, we will separate the `track_album_release_date` variable into `release_year`, `release_month`, and `release_day`. Then, we will make sure that R reads them as integers. For some observations, there only contained a `release_year`, so there will be missing values in the month and date, which will be accounted for in the missing values section.
+
+```{r}
+#converting release dates 
+spotify1 <- spotify_songs %>%
+  separate(col = track_album_release_date,
+           into = c("release_year", "release_month", "release_day"),
+           sep = "-",
+           fill = "right",
+           remove = FALSE) %>%
+  mutate(release_year = as.integer(release_year),
+         release_month = as.integer(release_month),
+         release_day = as.integer(release_day))
+```
+
+To create a new variable for the decade of when the song was released, we will mutate the `release_year` variable and round it down to the nearest decade and label it (e.g., "1990s") for easier analysis of trends over time.
+
+```{r}
+#grouping years into decades
+spotify1 <- spotify1 %>%
+  mutate(year_decade = paste0(floor(release_year / 10) * 10, "s"))
+```
+
+We then want to categorize `instrumentalness` into three groups based on how much vocals are contained in the song. Songs that have a value less than 0.1 are considered vocal, songs with a value between 0.1-0.5 are considered mixed, and songs that have a value greater than 0.5 are considered instrumental (based on information given from data dictionary).
+
+```{r}
+#categorize instrumentalness
+spotify1 <- spotify1 %>%
+  mutate(instr_group = case_when(instrumentalness < 0.1 ~ "Vocal",
+                                 instrumentalness < 0.5 ~ "Mixed",
+                                 instrumentalness >= 0.5 ~ "Instrumental"))
+```
+
+Next, we want to categorize our `tempo` variable into groups based on the beats per minute (BPM). However, we need to account for implausible values (less than or equal to 40 BPM or greater than equal to 220 BPM, which falls outside typical ranges in musical production) to prevent outliers or errors from distorting results. We then can categorize songs with a BPM less than 90 as *slow*, songs between 90-120 BPM as *medium*, and songs greater than 120 as *fast*.
+
+```{r}
+#categorize tempo
+spotify1 <- spotify1 %>%
+  mutate(tempo = ifelse(tempo <= 40 | tempo >= 220, NA, tempo),
+         tempo_group = factor(case_when(is.na(tempo) ~ NA_character_,
+                                        tempo < 90 ~ "slow",
+                                        tempo >= 90 & tempo <= 120 ~ "medium",
+                                        tempo > 120 ~ "fast",), levels = c("slow", "medium", "fast")))
+```
+
+Then, we want to transform our duration to be in seconds instead of milliseconds for an easier, universal understanding. We also want to create a range for duration that would be reasonable, so we will only include songs that are between 90-300 seconds. This helps to exclude extreme outliers that might skew the data.
+
+```{r}
+#converting duration
+spotify1 <- spotify1 %>%
+  mutate(duration_sec = duration_ms/1000) %>%
+  filter(duration_sec >= 90 & duration_sec <= 300)
+```
+
+In addition, we will separate songs that have been modified from the original. They may have been remixed, edited, made into a different version, or remastered.
+
+```{r}
+#songs with edits or remixes/mixes
+spotify1 <- spotify1 %>%
+    mutate(track_type = case_when(str_detect(str_to_lower(track_name),
+        "remix|edit|version|ver\\.|mix|remaster") ~ "modified", TRUE ~ "original"))
+```
+
+Lastly, we need to address the missing values in the data set. Because this project is intended to be a complete case analysis, we will omit observations that are NA since we need the full information across all variables of interest. Furthermore, because our data visualization will be specifically analyzing the `release_year` of songs in our first research question, we will keep the NA values from `release_month` and `release_day` because they are not conflicting with our research interests. Everything else will be removed to avoid conflicts and gaps in visualization.
+
+```{r}
+#handling missing values
+colSums(is.na(spotify1)) #checking for NA
+
+spotify_clean <- spotify1 %>%
+  filter(!is.na(track_name),
+         !is.na(track_artist),
+         !is.na(track_album_name),
+         !is.na(tempo),
+         !is.na(tempo_group))
+
+colSums(is.na(spotify_clean)) #checking for remaining NA
+```
+
+# Data Visualization
+
+To answer our research questions, we are going to create data visualizations for each question.
+
+Question #1: How `instrumentalness` has changed over time and how it relates to `track_popularity`. For this question, we will create a boxplot with `instrumentalness` on the x-axis and `track_popularity` on the y-axis to clearly visualize the relationship between the variables. Additionally, we will facet by the `year_decade` to see how `instrumentalness` has changed over time.
+
+```{r}
+ggplot(data = spotify_clean, mapping = aes(x = instr_group, y = track_popularity, fill = instr_group)) +
+  geom_boxplot() +
+  facet_wrap(~ year_decade, scales = "free")+
+    scale_fill_brewer(palette = "Set2") +
+  labs(
+    title = "Track Popularity by Instrumentalness Across Decades",
+    x = "Instrumentalness Category",
+    y = "Track Popularity"
+  )+
+    theme(legend.position = "none")
+```
+According to the boxplots, we can see that the vocal tracks tend to have a higher median and also a wider spread in popularity compared to mixed and instrumental tracks in most decades. In the 1950s, the dataset mainly consisted of instrumental tracks, with limited variation in popularity. Starting from the 1960s, vocal and mixed tracks began to appear more frequently. The unusually wide range in the 2000s, with some values approaching 0, suggests greater variability in song performance, possibly due to the rapid expansion of digital music platforms allowing both highly popular hits and many less-known tracks to coexist. Over time, especially from the 2010s onward, the trend is quite stable, with vocal tracks ranging from about 30 to 70 in popularity, mixed tracks generally falling between roughly 25 and 50, and instrumental tracks more concentrated between approximately 20 and 50. This suggests that songs with vocals have become increasingly favored by audiences, while instrumental tracks remain less popular on average, with mixed tracks typically showing intermediate patterns.
+
+
+
+Question #2: The relationship between `danceability` and `tempo` (BPM). For this question, we will create a scatterplot, with `tempo` on the x-axis, and `danceability` on the y-axis, using trend lines to see the non-linear pattern between the variables. We will also reduce the size and alpha of the dots to avoid crowding. The scatterplot will be facetted by the `tempo` ranges (one for slow, medium, and fast) and with a free scale to see the relationship across the graph.
+
+```{r}
+ggplot(data = spotify_clean, mapping = aes(x = tempo, y = danceability, alpha = 0.5)) +
+  geom_point(size = 0.1) +
+  geom_smooth(method = "lm") +
+  facet_wrap(~ tempo_group, scales = "free")
+
+#NOT FINISHED - NEED TO REVIEW
+```
+
+Question #3: How `duration_sec` differs between original tracks and modified versions (such as remixes or edits). We will compare the distribution of duration between original and modified songs using a boxplot with original/modified songs as the x-axis and `duration_sec` on the y-axis.
+
+```{r}
+ggplot(data = spotify_clean, mapping = aes(x = track_type, y = duration_sec)) +
+  geom_boxplot()
+
+#NOT FINISHED - NEED TO REVIEW
+```
+
+# Conclusion
+
+\[TO BE FILLED\]
