@@ -1,0 +1,13 @@
+*.class
+*.log
+build/
+out/
+.idea/
+.vscode/
+.DS_Store
+.Rhistory
+.RData
+.Rproj.user/
+wellness.txt
+history.txt
+spotify_songs.csv
