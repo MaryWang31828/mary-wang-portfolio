@@ -1,0 +1,7 @@
+"unit","band","n","q1","median","q3","slope_per_10_bpm"
+"Playlist entries","Slow",3305,0.52,0.63,0.729,0.04709
+"Playlist entries","Medium",10582,0.623,0.716,0.793,-0.00749
+"Playlist entries","Fast",15508,0.547,0.648,0.737,-0.02116
+"Unique tracks","Slow",2924,0.519,0.63,0.728,0.04975
+"Unique tracks","Medium",8946,0.62,0.713,0.792,-0.0049
+"Unique tracks","Fast",13368,0.545,0.646,0.737,-0.02228
