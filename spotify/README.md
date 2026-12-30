@@ -1,6 +1,6 @@
 # Spotify · Tempo and danceability
 
-[Portfolio](../README.md) · [Original team notebook · Quarto draft](spotify-project.qmd) · [Portfolio R script](analysis.R) · [Tempo summaries](tempo.csv)
+[Portfolio](../README.md) · [Complete team notebook · Quarto](spotify-project.qmd) · [Portfolio R script](analysis.R) · [Tempo summaries](tempo.csv)
 
 **Does the pattern change if a track appears on several playlists?** The middle tempo group has the highest median danceability in both comparisons. The difference between weighting schemes is small relative to the spread within each group.
 
@@ -24,9 +24,18 @@ The filtered sample has **29,395 entries**. Keeping the first retained appearanc
 2. **Tempo and danceability.** Among playlist entries, the fitted slope per 10 BPM was +0.047 below 90 BPM, −0.007 in the middle group and −0.021 above 120 BPM. Each line was fitted separately. [Tempo summaries](tempo.csv)
 3. **Track duration.** Titles flagged by terms such as “remix” or “edit” had a median duration of 214.96 seconds, compared with 210.04 seconds for unflagged titles. Keywords can misclassify tracks. The analysis does not pair remixes with originals. [Duration summaries](duration.csv)
 
-## Original team notebook
+## Team report in Quarto
 
-The [original Quarto source](spotify-project.qmd) preserves the team's text, R code and graphics from the April 2026 project. The notebook is a draft with review notes for questions 2 and 3 and an unfinished conclusion. Rendering it requires Quarto, a PDF engine, the R packages in the notebook and the original `Data Dictionary.xlsx` beside the notebook. That workbook is not included. The standalone script below runs without it.
+The [complete notebook](spotify-project.qmd) combines the team's original R code with the findings from its April 2026 PDF. This portfolio edition includes the 15 data dictionary entries from the report, clearer plot labels, descriptive statistics and notes on interpretation. No Excel workbook is needed.
+
+To render the report, install Quarto and R. Run this once in R to install the packages.
+
+```r
+install.packages(c("knitr", "rmarkdown", "dplyr", "tidyr", "stringr",
+                   "ggplot2", "skimr", "readr", "tibble"))
+```
+
+From the `spotify` directory, run `quarto render spotify-project.qmd --to html`. For a PDF, install a LaTeX distribution such as TinyTeX and run `quarto render spotify-project.qmd --to pdf`. The notebook uses a local `spotify_songs.csv` if available and downloads the TidyTuesday data otherwise.
 
 ## Reproduce the portfolio analysis
 
