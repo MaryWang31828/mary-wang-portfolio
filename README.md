@@ -17,7 +17,7 @@ A song can appear on several playlists. In a team project, we studied Spotify au
 
 ![Median danceability with interquartile ranges for playlist entries and unique tracks](spotify/tempo.png)
 
-[Read the analysis](spotify/README.md) · [View R script](spotify/analysis.R) · [Inspect results](spotify/tempo.csv)
+[Read the analysis](spotify/README.md) · [Original Quarto notebook (draft)](spotify/spotify-project.qmd) · [Portfolio R script](spotify/analysis.R) · [Inspect results](spotify/tempo.csv)
 
 ### 02 / Tracking a habit across weeks
 
