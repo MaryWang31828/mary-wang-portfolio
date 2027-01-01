@@ -1,48 +1,29 @@
 ---
 title: "Understanding Components of Music in `spotify_songs`"
-author: "Ava Racanelli, Ivey Wang, Mary Wang"
-date: "2026-04-28"
-date-format: "MMMM D, YYYY"
-format:
-  pdf:
-    code-overflow: wrap
-    geometry: margin=0.85in
-    fontsize: 11pt
-execute:
-  echo: true
-  message: false
-  warning: false
+authors: Ava Racanelli, Ivey Wang, Mary Wang
+date: "April 28, 2026"
+format: pdf
 ---
 
-<!-- Portfolio edition reconstructed from the team's April 2026 report.
-     The dictionary is embedded and the interpretations use descriptive language. -->
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
 
 # Loading Packages and Data
 
-We use the [Spotify playlist dataset on Kaggle](https://www.kaggle.com/datasets/joebeachcapital/30000-spotify-songs) distributed through TidyTuesday. The code reads a local copy of `spotify_songs.csv` if present. Otherwise, it downloads the January 21, 2020 snapshot.
+First, we need to load the packages that will help with our analysis. Then, we will import the `spotify_songs` data set from our working directory that contains the variables we will be analyzing. This data set was obtained from Kaggle: <https://www.kaggle.com/datasets/joebeachcapital/30000-spotify-songs?resource=download>. Kaggle is an online platform widely used for data science and machine learning. It provides a large collection of publicly available data sets contributed by individuals and organizations.
 
 ```{r}
-#| label: setup
-#| message: false
-library(dplyr)
-library(tidyr)
-library(stringr)
-library(ggplot2)
-library(skimr)
+#loading packages
+pacman::p_load(tidyverse, knitr, skimr, readxl, kableExtra)
 
-source_csv <- "spotify_songs.csv"
-if (!file.exists(source_csv)) {
-  source_csv <- paste0(
-    "https://raw.githubusercontent.com/rfordatascience/",
-    "tidytuesday/master/data/2020/2020-01-21/spotify_songs.csv"
-  )
-}
-spotify_songs <- readr::read_csv(source_csv, show_col_types = FALSE)
+#importing dataset directly
+spotify_songs <- readr::read_csv("https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-01-21/spotify_songs.csv", show_col_types = FALSE)
 ```
 
 # Data Exploration
 
-We first check variable types, summary statistics and missing values.
+We will explore our data set to have an overview for further analysis.
 
 ```{r}
 #print the first several observations
@@ -50,31 +31,17 @@ head(spotify_songs)
 
 #make a summary about each variable
 summary(spotify_songs)
-```
 
-```{=latex}
-\begingroup
-\scriptsize
-\setlength{\tabcolsep}{3pt}
-```
+#more specific summary with `skim` function
+skim(spotify_songs)
 
-```{r}
-# Summarize each variable without inline histograms.
-skim_without_charts(spotify_songs)
-```
-
-```{=latex}
-\endgroup
-```
-
-```{r}
 #examine missing values in the dataset:
 colSums(is.na(spotify_songs))
 ```
 
-The dataset contains 32,833 playlist entries representing 28,356 distinct track IDs. A track can appear on more than one playlist. We count each playlist entry once throughout the report. The dataset includes both song-level characteristics and playlist-level classifications.
+There are 32,833 songs collected from Spotify's playlists. Each observation represents a song within a playlist. The dataset includes both song-level characteristics and playlist-level classifications.
 
-We analyze both numeric and categorical variables. The numeric variables mainly describe audio features of songs, including measures such as `danceability`, `energy`, `loudness`, `speechiness`, `acousticness`, `instrumentalness`, `liveness`, `valence`, and `tempo`. These variables are mostly continuous and, in many cases, scaled between 0 and 1 (both representing the extremes). Additionally, `track_popularity` (ranging from 0 to 100) provides a measure of how popular each song is on Spotify, and `duration_ms` records the length of each song in milliseconds.
+For example, there are a mix of numeric and categorical variables. The numeric variables mainly describe audio features of songs, including measures such as `danceability`, `energy`, `loudness`, `speechiness`, `acousticness`, `instrumentalness`, `liveness`, `valence`, and `tempo`. These variables are mostly continuous and, in many cases, scaled between 0 and 1 (both representing the extremes). Additionally, `track_popularity` (ranging from 0 to 100) provides a measure of how popular each song is on Spotify, and `duration_ms` records the length of each song in milliseconds.
 
 There are also several categorical and identifier variables in the dataset, including `track_id`, `track_name`, `track_artist`, `playlist_genre`, and `playlist_subgenre`. These variables describe the identity of each song and classify it into different musical categories. The variable `track_album_release_date` records the release date of the song’s album; however, it is stored in inconsistent formats (e.g., year only or full date), which requires further cleaning.
 
@@ -82,58 +49,47 @@ In terms of variable types, most audio features are stored as numeric (double) v
 
 ## Data Dictionary
 
-The following 15 definitions are drawn from page 6 of our original course report.
+Next, we want to create a data dictionary for the variables we will be analyzing in the data set.
 
 ```{r}
-#| label: data-dictionary
-#| echo: false
-#| tbl-colwidths: [34, 66]
-data_dictionary <- tibble::tribble(
-  ~variable, ~description,
-  "track_id", "Song unique ID",
-  "track_name", "Song Name",
-  "track_artist", "Song Artist",
-  "track_popularity", "Song Popularity (0-100) where higher is better",
-  "track_album_id", "Album unique ID",
-  "track_album_name", "Song album name",
-  "track_album_release_date", "Date when album released",
-  "playlist_name", "Name of playlist",
-  "playlist_id", "Playlist ID",
-  "playlist_genre", "Playlist genre",
-  "playlist_subgenre", "Playlist subgenre",
-  "danceability", "Describes how suitable a track is for dancing based on a combination of musical elements including tempo, rhythm stability, beat strength, and overall regularity. A value of 0.0 is least danceable and 1.0 is most danceable.",
-  "instrumentalness", "Predicts whether a track contains no vocals. \"Ooh\" and \"aah\" sounds are treated as instrumental in this context. Rap or spoken word tracks are clearly \"vocal\". The closer the instrumentalness value is to 1.0, the greater likelihood the track contains no vocal content. Values above 0.5 are intended to represent instrumental tracks, but confidence is higher as the value approaches 1.0.",
-  "tempo", "The overall estimated tempo of a track in beats per minute (BPM). In musical terminology, tempo is the speed or pace of a given piece and derives directly from the average beat duration.",
-  "duration_ms", "Duration of the song in milliseconds"
-)
-knitr::kable(data_dictionary, format = "pipe",
-             col.names = c("Variable", "Description"))
+#read in the data dictionary from working directory
+data_dictionary <- read_excel("./Data Dictionary.xlsx")
+#suppress the NA values in the dictionary when printing
+options(knitr.kable.NA = '')
+#print the data dictionary with kable()
+data_dictionary %>%
+  kbl() %>%
+  kable_styling()
 ```
 
 # Research Questions
 
-1. How does track popularity vary across vocal, mixed and instrumental tracks in each release decade?
-2. Are faster songs more danceable? We compare the relationship between tempo and danceability within slow, medium and fast tempo groups.
-3. How does duration differ between tracks whose titles indicate a remix, edit or other modification and those with no such indication?
+We have three research questions we want to examine:
+
+Question #1: The first research question we intend to answer is how `instrumentalness` has changed over time (across decades) and how it relates to `track_popularity`. To address this question, we will examine the relationship between `instrumentalness` and `track_popularity` using boxplots to identify whether more instrumental tracks tend to be more or less popular. In addition, to better visualize `instrumentalness`, we will create a new variable to separate `instrumentalness` into groups: vocal, mixed, or instrumental songs.
+
+Question #2: The second research question focuses on the relationship between `danceability` and `tempo` (BPM). Specifically, we aim to explore whether songs with higher tempo tend to be more danceable. To answer this question, we will create scatterplots of `tempo` versus `danceability` and include a trend line. `tempo` will be grouped into ranges (e.g., slow, medium, fast BPM) and facetted for comparison.
+
+Question #3: The third research question examines how the duration differs between `track_type`. To answer this question, we will create a new categorical variable for modified tracks by identifying keywords (e.g., “remix,” “edit,” “version”) in the track name. We will also convert the duration from milliseconds into seconds for more clarity. Then we can compare the distribution of `duration_sec` between original and modified songs using a boxplot to determine whether modified tracks tend to be shorter or longer.
 
 # Cleaning Methods
 
 To answer our research questions, we need to perform the following cleaning and transformation procedures:
 
 1.  Convert `track_album_release_date` to years, months, and days
-2.  Use `release_year` to create `year_decade`
+2.  Use `release_year` to make `year_decade`
 3.  Categorize `instrumentalness` into ranges
 4.  Find and categorize plausible `tempo` values into ranges
 5.  Convert `duration_ms` from milliseconds to seconds and set parameters
-6.  Categorize songs by `track_type`
+6.  Separate and categorize songs by `track_type`
 7.  Identify and handle missing values
 
 ## Data Cleaning and Transformation
 
-We split the album release date into year, month and day. Some entries only specify the year. We keep these entries because the year is sufficient to identify the decade.
+For the first procedure, we will separate the `track_album_release_date` variable into `release_year`, `release_month`, and `release_day`. Then, we will make sure that R reads them as integers. For some observations, there was only a `release_year`, so there will be missing values in the month and date, which will be handled in the missing values section.
 
 ```{r}
-#converting release dates
+#converting release dates 
 spotify1 <- spotify_songs %>%
   separate(col = track_album_release_date,
            into = c("release_year", "release_month", "release_day"),
@@ -153,7 +109,7 @@ spotify1 <- spotify1 %>%
   mutate(year_decade = paste0(floor(release_year / 10) * 10, "s"))
 ```
 
-We use `instrumentalness` to classify tracks as vocal (below 0.1), mixed (at least 0.1 but below 0.5), or instrumental (0.5 or higher). These labels are estimates based on the score.
+We then want to categorize `instrumentalness` into three groups based on how much vocals are contained in the song. Songs that have a value less than 0.1 are considered vocal, songs with a value between 0.1-0.5 are considered mixed, and songs that have a value greater than 0.5 are considered instrumental (based on information given from data dictionary).
 
 ```{r}
 #categorize instrumentalness
@@ -163,7 +119,7 @@ spotify1 <- spotify1 %>%
                                  instrumentalness >= 0.5 ~ "Instrumental"))
 ```
 
-We exclude tempos at or below 40 BPM and at or above 220 BPM to limit the influence of extreme values. We classify the remaining entries as slow (below 90 BPM), medium (90 to 120 BPM inclusive) or fast (above 120 BPM).
+Next, we want to categorize our `tempo` variable into groups based on the beats per minute (BPM). However, we need to account for implausible values (less than or equal to 40 BPM or greater than equal to 220 BPM, which falls outside typical ranges in musical production) to prevent outliers or errors from distorting results. We can then categorize songs with a BPM less than 90 as *slow*, songs between 90-120 BPM as *medium*, and songs greater than 120 as *fast*.
 
 ```{r}
 #categorize tempo
@@ -172,11 +128,11 @@ spotify1 <- spotify1 %>%
          tempo_group = factor(case_when(is.na(tempo) ~ NA_character_,
                                         tempo < 90 ~ "slow",
                                         tempo >= 90 & tempo <= 120 ~ "medium",
-                                        tempo > 120 ~ "fast"),
-                              levels = c("slow", "medium", "fast")))
+                                        tempo > 120 ~ "fast",), 
+                                        levels = c("slow", "medium", "fast")))
 ```
 
-We convert duration from milliseconds to seconds and keep tracks lasting 90 to 300 seconds, inclusive. This restricts all three comparisons to tracks within that range.
+Then, we want to transform our duration to be in seconds instead of milliseconds for an easier, universal understanding. We also want to create a range for duration that would be reasonable, so we will only include songs that are between 90-300 seconds. This helps to exclude extreme outliers that might skew the data.
 
 ```{r}
 #converting duration
@@ -190,13 +146,11 @@ In addition, we will separate songs that have been modified from the original. T
 ```{r}
 #songs with edits or remixes/mixes
 spotify1 <- spotify1 %>%
-  mutate(track_type = case_when(
-      str_detect(str_to_lower(track_name),
-        "remix|edit|version|ver\\.|mix|remaster") ~ "modified",
-      TRUE ~ "original"))
+    mutate(track_type = case_when(str_detect(str_to_lower(track_name),
+        "remix|edit|version|ver\\.|mix|remaster") ~ "modified", TRUE ~ "original"))
 ```
 
-We remove entries with missing track, artist or album names and those without a valid tempo. We retain missing months and days because our analysis only uses the release year.
+Lastly, we need to address the missing values in the data set. Because this project is intended to be a complete case analysis, we will omit observations that are NA since we need the full information across all variables of interest. Furthermore, because our data visualization will be specifically analyzing the `release_year` of songs in our first research question, we will keep the NA values from `release_month` and `release_day` because they are not conflicting with our research interests. Everything else will be removed to avoid conflicts and gaps in visualization.
 
 ```{r}
 #handling missing values
@@ -208,72 +162,48 @@ spotify_clean <- spotify1 %>%
          !is.na(track_album_name),
          !is.na(tempo),
          !is.na(tempo_group))
-
-colSums(is.na(spotify_clean)) #checking for remaining NA
-nrow(spotify_clean)
 ```
-
-We retain 29,395 playlist entries for all three comparisons.
 
 # Data Visualization
 
-## Question 1. Instrumentalness and popularity across decades
+To answer our research questions, we are going to create data visualizations for each question.
 
-We compare the distribution of `track_popularity` across the three instrumentalness groups within each release decade. Each box shows the middle half of the observations, with a line at the median.
+## `instrumentalness` relating to `track_popularity` Over Time
+
+Question #1: How `instrumentalness` has changed over time and how it relates to `track_popularity`. For this question, we will create a boxplot with `instrumentalness` on the x-axis and `track_popularity` on the y-axis to clearly visualize the relationship between the variables. Additionally, we will facet by the `year_decade` to see how `instrumentalness` has changed over time.
 
 ```{r}
-#| label: popularity-by-decade
-#| fig-height: 5
-ggplot(spotify_clean, aes(x = instr_group, y = track_popularity)) +
+ggplot(data = spotify_clean, mapping = aes(x = instr_group, y = track_popularity)) +
   geom_boxplot() +
-  facet_wrap(~ year_decade, scales = "free_x") +
-  labs(x = "Instrumentalness category", y = "Track popularity") +
-  theme_minimal(base_size = 10) +
-  theme(axis.text.x = element_text(angle = 30, hjust = 1))
+  facet_wrap(~ year_decade, scales = "free")
 ```
 
-The 1950s panel contains only three playlist entries, all classified as vocal. We cannot compare categories for that decade. From the 1960s onward, all three groups appear. The ordering of their medians varies in the earlier decades. In the 2000s, popularity scores vary widely, with some entries close to zero in all three groups.
+From the boxplots, we can see that the vocal tracks tend to have a higher median and also a wider spread in popularity compared to mixed and instrumental tracks in most decades. In the 1950s, the dataset only consisted of vocal tracks, with a large variation in popularity. Starting from the 1960s, different tracks began to appear more frequently. The unusually wide range in the 2000s, with some values approaching 0, suggests greater variability in song performance, possibly due to the rapid expansion of digital music platforms allowing both highly popular hits and many lesser-known tracks to coexist. Over time, especially from the 2010s onward, this variation trend stabilizes, with vocal tracks ranging from about 30 to 70 in track popularity, mixed tracks generally falling between roughly 25 and 50, and instrumental tracks more concentrated between approximately 20 and 50. This suggests that songs with vocals have become increasingly favored by audiences, while instrumental tracks remain less popular on average, with mixed tracks typically showing intermediate patterns.
 
-The difference is clearer among more recent releases. In the 2010s, vocal tracks have a median popularity of 49, compared with 38 for both mixed and instrumental tracks. The middle half of vocal scores falls between 30 and 66, compared with 19 to 52 for mixed tracks and 19 to 51 for instrumental tracks. Vocal tracks also have the highest median in the 2020s panel, which covers only the beginning of that decade. These comparisons reflect the playlists in this sample and cannot establish how audience preferences changed over time.
+## Relationship between `danceability` and `tempo`
 
-## Question 2. Danceability and tempo
-
-We plot `danceability` against `tempo` in beats per minute (BPM). Small, semitransparent points reduce overlap. We fit a separate linear trend in each tempo group to see whether the direction of the relationship changes across groups.
+Question #2: The relationship between `danceability` and `tempo` (BPM). For this question, we will create a scatterplot, with `tempo` on the x-axis, and `danceability` on the y-axis, using trend lines to see the non-linear pattern between the variables. We will also reduce the size and alpha of the dots to avoid crowding. The scatterplot will be facetted by the `tempo` ranges (one for slow, medium, and fast) and with a free scale to see the relationship across the graph.
 
 ```{r}
-#| label: danceability-by-tempo
-#| fig-height: 3.6
-ggplot(spotify_clean, aes(x = tempo, y = danceability)) +
-  geom_point(size = 0.1, alpha = 0.5) +
-  geom_smooth(method = "lm", formula = y ~ x) +
-  facet_wrap(~ tempo_group, scales = "free_x") +
-  labs(x = "Tempo (BPM)", y = "Danceability") +
-  theme_minimal()
+ggplot(data = spotify_clean, mapping = aes(x = tempo, y = danceability, alpha = 0.5)) +
+  geom_point(size = 0.1) +
+  geom_smooth(method = "lm") +
+  facet_wrap(~ tempo_group, scales = "free")
 ```
 
-Within the slow group, danceability tends to rise as tempo increases. The fitted line is nearly flat, with a slight downward slope, between 90 and 120 BPM. Above 120 BPM, the downward trend becomes more pronounced. One possible explanation is that very fast beats are harder to follow, although the data do not measure how listeners respond.
+In the *slow* `tempo` range, there is a clear positive relationship: as `tempo` (BPM) increases, `danceability` tends to rise, suggesting that slightly faster songs within this category feel easier to move to. In the *medium* `tempo` range, the relationship flattens, with `danceability` remaining relatively high but generally stable across the included BPM values. This suggests that in this range, `tempo` has little marginal effect on how danceable a track feels. However, this relationship changes in the *fast* `tempo` range, where there is a negative relationship between the two variables. Excessively fast songs are probably harder to follow rhythmically, reducing their suitability for dancing.
 
-The medium group has the highest median danceability (0.716), followed by the fast (0.648) and slow (0.630) groups. A single straight line across all tempos would obscure the change in direction. Tempo is also one of the inputs used to calculate danceability, so we interpret this pattern as a relationship between two related measures.
+## Differences of `duration_sec` between `track_type`
 
-## Question 3. Duration of original and modified tracks
-
-We compare `duration_sec` across the two `track_type` groups. We use “modified” for titles that match our keywords and “original” for the remaining titles. This comparison does not pair individual remixes with their original recordings.
+Question #3: How `duration_sec` differs between original tracks and modified versions (such as remixes or edits). We will compare the distribution of duration between original and modified songs using a boxplot with `track_type` as the x-axis and `duration_sec` on the y-axis.
 
 ```{r}
-#| label: duration-by-type
-#| fig-height: 3.5
-ggplot(spotify_clean, aes(x = track_type, y = duration_sec)) +
-  geom_boxplot() +
-  labs(x = "Track type", y = "Duration (seconds)") +
-  theme_minimal()
+ggplot(data = spotify_clean, mapping = aes(x = track_type, y = duration_sec)) +
+  geom_boxplot()
 ```
 
-Both groups have median durations just above 200 seconds. The median is 214.96 seconds for modified tracks and 210.04 seconds for originals, a difference of 4.92 seconds. The boxes overlap substantially. The middle half of modified tracks spans about 189.52 to 248.00 seconds, a slightly wider interval than the 184.17 to 238.40 seconds for originals.
-
-Longer introductions and endings for DJ mixing, additional drops or repeated choruses could account for some longer versions. We also see more low-end outliers among originals, possibly including short album introductions or interludes. The original group is much larger, and a title alone cannot tell us which production choices were made.
+The boxplot above reveals that the two groups are similar but with small differences. Both categories have medians slightly above 200 seconds, indicating that, on average, modified tracks do not significantly deviate from the originals in length. However, modified tracks do appear to have a slightly higher median and wider range, suggesting greater variability and a tendency towards longer duration in some cases. This is probably due to the fact that remixes frequently add longer intros and outros to facilitate DJ mixing. Similarly, some edits may incorporate additional drops or repeated choruses, which lengthen the track. Additionally, it is also important to note there are more lower-end outliers among original tracks. This may be due to the inclusion of short compositions, such as interludes or intros, in an original album.
 
 # Conclusion
 
-Across the playlists we studied, vocal tracks tended to have higher median popularity than mixed or instrumental tracks in the more recent decades. Danceability rose with tempo among slow tracks, changed little in the medium range and declined among fast tracks. The medium group had the highest median danceability. Modified tracks were typically about five seconds longer than originals and showed slightly more variation in duration.
-
-These results describe the selected playlists and tracks lasting 90 to 300 seconds. A track can appear on several playlists, and our title-based classification can miss or misidentify a modification. The patterns therefore give us a way to compare recordings in this sample without establishing how changing a song would affect its popularity or how listeners experience it.
+Our analysis shows a variety of relationships between musical components and how songs are received. We discovered that vocal tracks tend to be more popular than mixed or instrumental ones across time, especially after the 2000s when streaming has become more popular and widespread. In addition, the scatterplot we produced indicated `tempo` has a non-linear relationship with `danceability`: medium songs are the most danceable, while slow and fast songs tend be less so. In terms of `duration_sec`, modified tracks are similar in length to originals on average but show greater variability, likely due to added production elements. All in all, these results suggest that `instrumentalness`, `tempo`, and `track_types` have an influence on how music is experienced and consumed.
